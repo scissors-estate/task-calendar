@@ -581,16 +581,13 @@
     color:#fff;
   }
   .av-sm { width:18px; height:18px; font-size:11px; }
-  .av-x { background:#6b7686; }
-  .av-F { background:#2f6fd0; }
-  .av-S { background:#12916a; }
-  .av-T { background:#d2603a; }
+  /* 担当者の色は style="--c:色" で渡す（担当者を画面から増やせるようにしたため・2026-11-30） */
+  .av { background:var(--c,#6b7686); }
+  .av.av-long { font-size:9px; letter-spacing:-.5px; }
+  .av-sm.av-long { font-size:8px; }
   /* カレンダーの札の上では白抜きにして、色付きの札からくっきり浮かせる */
   .cal-pill .av { background:#fff !important; box-shadow:0 0 0 1px rgba(0,0,0,.12); }
-  .cal-pill .av-x { color:#4d5666; }
-  .cal-pill .av-F { color:#1f5cb8; }
-  .cal-pill .av-S { color:#0b7a57; }
-  .cal-pill .av-T { color:#b94c28; }
+  .cal-pill .av { color:var(--c,#4d5666); }
 
   .cal-pill { position:relative; display:flex; align-items:center; gap:4px; overflow:hidden; }
   .pill-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -631,8 +628,23 @@
     font-size:10px; font-weight:800; color:#fff; line-height:1;
     box-shadow:0 0 0 1px rgba(255,255,255,.85);
   }
-  .pw-x { background:#4d5666; } .pw-F { background:#2f6fd0; }
-  .pw-S { background:#12916a; } .pw-T { background:#d2603a; }
+  .who-chip { background:var(--c,#4d5666); }
+  .who-chip.wc-long { font-size:7.5px; letter-spacing:-.5px; }
+  /* 担当者の管理 */
+  .st-row { display:flex; align-items:center; gap:9px; padding:9px 2px; border-bottom:1px solid var(--border); }
+  .st-main { flex:1; min-width:0; }
+  .st-n { font-size:13.5px; font-weight:700; }
+  .st-m { font-size:11px; color:var(--muted); }
+  .st-att {
+    font:inherit; font-size:11.5px; padding:5px 10px; border-radius:8px; flex:none; cursor:pointer;
+    border:1px solid var(--border); background:#fff; color:var(--muted);
+  }
+  .st-att.on { background:#fff0b3; border-color:#f0cf4f; color:#7a5a00; font-weight:700; }
+  .st-att:hover { border-color:var(--accent); }
+  .st-sw { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .st-sw .color-swatch { width:24px; height:24px; }
+  .st-chk { display:flex; align-items:center; gap:6px; font-size:12.5px; color:#4a5464; margin-top:9px; cursor:pointer; }
+  .att-tabs { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
   @media (prefers-reduced-motion:reduce){ .pill-live{ animation:none } }
   /* 取り消し線はタスク名だけに掛ける。
      親に掛けると担当者の丸や作業時間まで線が貫いてしまうため。 */
@@ -824,7 +836,7 @@
     <p>日付を選択してタスク追加 ／ 曜日繰り返し ／ ルーチン一括登録</p>
   </div>
   <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-    <span id="verTag" title="この版が最新かどうかの目印です" style="font-size:11px;color:rgba(255,255,255,.75);white-space:nowrap">v2026.11.05-2</span>
+    <span id="verTag" title="この版が最新かどうかの目印です" style="font-size:11px;color:rgba(255,255,255,.75);white-space:nowrap">v2026.11.30-1</span>
     <button id="exportBtn" style="padding:6px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.15);color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">📤 エクスポート</button>
     <button id="importBtn" style="padding:6px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.15);color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">📥 インポート</button>
     <span id="whoChip" style="padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.28);color:#fff;font-size:12px;font-weight:700;white-space:nowrap"></span>
@@ -855,11 +867,7 @@
       <span class="chip" data-f="recur">🔁 繰り返し</span>
     </div>
     <div class="filters owners" id="ownerFilters">
-      <span class="chip active" data-o="any">全員</span>
-      <span class="chip" data-o=""><span class="av av-sm av-x">共</span>共通</span>
-      <span class="chip" data-o="T"><span class="av av-sm av-T">T</span></span>
-      <span class="chip" data-o="S"><span class="av av-sm av-S">S</span></span>
-      <span class="chip" data-o="F"><span class="av av-sm av-F">F</span></span>
+      <!-- 担当者の一覧から自動で作る（renderOwnerUI） -->
     </div>
     <div class="task-scroll" id="taskScroll"></div>
   </div>
@@ -877,11 +885,12 @@
       </span>
       <button class="nav-btn" id="jumpBtn" title="カレンダーから日付を選ぶ">📅 日付へ移動</button>
       <button class="nav-btn" id="mobileToggle" title="スマホ向けの表示に切り替え">📱 スマホ</button>
-      <button class="nav-btn" id="attendBtn" title="Fさんの出勤日を見る・つける">🗓 F出勤カレンダー</button>
+      <button class="nav-btn" id="attendBtn" title="担当者の出勤日を見る・つける">🗓 出勤カレンダー</button>
       <span class="nav-spacer"></span>
       <span class="sel-hint" id="selHint"></span>
       <button class="nav-btn routine" id="routineBtn" title="ルーチン業務を一括登録">📋 ルーチン</button>
       <button class="nav-btn" id="trashBtn" title="削除したタスクを戻す">🗑 ゴミ箱</button>
+      <button class="nav-btn" id="staffBtn" title="担当者（T・S・Fなど）を追加・削除する">🧑 担当者</button>
       <button class="nav-btn" id="memBtn" title="ログインできるアカウントを追加する">👥 メンバー</button>
       <button class="nav-btn primary" id="quickAddBtn">＋ タスクを追加</button>
     </div>
@@ -958,10 +967,7 @@
       <div class="field">
         <label>👤 担当者</label>
         <div class="own-row" id="fOwnerRow">
-          <button class="own-btn active" data-own=""><span class="av av-sm av-x">共</span>共通</button>
-          <button class="own-btn" data-own="F"><span class="av av-sm av-F">F</span>F</button>
-          <button class="own-btn" data-own="S"><span class="av av-sm av-S">S</span>S</button>
-          <button class="own-btn" data-own="T"><span class="av av-sm av-T">T</span>T</button>
+          <!-- 担当者の一覧から自動で作る（renderOwnerUI） -->
         </div>
       </div>
 
@@ -1042,6 +1048,9 @@
 <!-- ゴミ箱 -->
 <div class="pop-ov" id="trashOverlay"><div class="pop" id="trashBox"></div></div>
 
+<!-- 担当者の追加・削除 -->
+<div class="pop-ov" id="staffOverlay"><div class="pop" id="staffBox"></div></div>
+
 <!-- メンバー（ログインできるアカウント） -->
 <div class="pop-ov" id="memOverlay"><div class="pop" id="memBox"></div></div>
 
@@ -1086,6 +1095,7 @@ let modalDates  = [];
 let modalDows   = [];
 let modalColor  = "";
 let modalOwner  = "";
+let modalOwnerTouched = false;         // 編集画面で担当者ボタンを押したか
 let currentDay  = "";
 
 /* ===== STORAGE（2026-08-18：localStorage → Firebase 共有DB） =====
@@ -1119,6 +1129,35 @@ const MEM_NAME = "ログインできる人（消さないでください）";
 const BK_ID    = "__backup";                                // 取り込み前の自動バックアップ
 const BK_NAME  = "取り込み前の控え（消さないでください）";
 let backups = {};
+/* ===== 担当者（2026-11-30 追加） =====
+   T・S・F を固定で持っていたのを、画面から追加・削除できるようにした。
+   置き場は tasks/__staff（tasks の中なので、データベースの権限設定は変えなくてよい）。
+   まだ保存されていないうちは、これまでの T・S・F を使う。
+   att = 出勤カレンダーを使うかどうか。出勤日は tasks/__attendance_<イニシャル> に置く
+   （Fさんの分はこれまでどおり __attendance_F。祝日もここに置いたまま） */
+const STAFF_ID   = "__staff";
+const STAFF_NAME = "担当者の一覧（消さないでください）";
+const ATT_PREFIX = "__attendance_";
+const STAFF_COLORS = ["#2f6fd0","#12916a","#d2603a","#7c3aed","#d63b8f","#17a0a0","#c8a800","#e05555","#6b7686"];
+const DEFAULT_STAFF = {
+  T:{ color:"#d2603a", label:"", order:1, att:false },
+  S:{ color:"#12916a", label:"", order:2, att:false },
+  F:{ color:"#2f6fd0", label:"", order:3, att:true  }
+};
+let staff = JSON.parse(JSON.stringify(DEFAULT_STAFF));
+let attendAll = {};      // { F:{ "2026-11-30":true }, T:{...} }
+function staffKeys(){
+  return Object.keys(staff).sort((a,b)=>((staff[a].order||0)-(staff[b].order||0))||(a<b?-1:a>b?1:0));
+}
+function isStaff(k){ return !!(k && Object.prototype.hasOwnProperty.call(staff,k)); }
+function staffColor(k){ return isStaff(k) ? (staff[k].color||"#6b7686") : "#6b7686"; }
+function attList(){ return staffKeys().filter(k=>staff[k].att); }
+function attNodeName(k){ return `${k}出勤カレンダーのデータ（消さないでください）`; }
+/* 丸いイニシャル。key="" は共通 */
+function avSpan(key, small){
+  const txt=key||"共";
+  return `<span class="av${small?" av-sm":""}${String(txt).length>1?" av-long":""}" style="--c:${staffColor(key)}">${esc(txt)}</span>`;
+}
 let extraMembers = {};                                      // { "a,b@gmail,com": "F" }
 let trashItems = {};
 let pendingTrash = {};   // まだDBに反映されていないぶん（受信で消えないよう手元に残す）
@@ -1482,7 +1521,8 @@ function hhmm(ms){
   const d=new Date(ms);
   return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`;
 }
-function ownerOf(t){ return (t.owner==="F"||t.owner==="S"||t.owner==="T") ? t.owner : ""; }
+/* 削除した担当者のタスクは「共通」の列に出す（担当者を作り直せば元の列に戻る） */
+function ownerOf(t){ return isStaff(t.owner) ? t.owner : ""; }
 /* 白などの明るい色を選んだときは、文字を濃くして枠を付けないと読めなくなる */
 function isLightColor(hex){
   const h=String(hex||"").replace("#","");
@@ -1529,15 +1569,12 @@ function moveInDay(id, dir){
   try{save();}catch(ex){console.error(ex);}
   renderCalendar(); renderSide(); renderDayBody();
 }
-function avHtml(t, small){
-  const o=ownerOf(t);
-  return `<span class="av${small?" av-sm":""} av-${o||"x"}">${o||"共"}</span>`;
-}
+function avHtml(t, small){ return avSpan(ownerOf(t), small); }
 /* 作業した人を色付きの丸で示す */
 function whoChip(name){
   if(!name) return "";
-  const k=(name==="F"||name==="S"||name==="T") ? name : "x";
-  return `<span class="who-chip pw-${k}">${esc(name)}</span>`;
+  const c=isStaff(name) ? staffColor(name) : "#4d5666";
+  return `<span class="who-chip${String(name).length>1?" wc-long":""}" style="--c:${c}">${esc(name)}</span>`;
 }
 function whoChips(names){ return (names||[]).map(whoChip).join(""); }
 /* 「T 20分・S 5分」のような人ごとの内訳 */
@@ -1579,13 +1616,10 @@ function renderSummary(){
 }
 
 /* ===== 日付 × 担当者の表 ===== */
-/* 列の並び：共通 → T → S → F */
-const OWNER_COLS=[
-  { key:"",  init:"共", cls:"av-x", label:"共通" },
-  { key:"T", init:"T",  cls:"av-T", label:"" },
-  { key:"S", init:"S",  cls:"av-S", label:"" },
-  { key:"F", init:"F",  cls:"av-F", label:"" }
-];
+/* 列の並び：共通 → 担当者の一覧の順（はじめは T → S → F） */
+function ownerCols(){
+  return [{ key:"", label:"共通" }].concat(staffKeys().map(k=>({ key:k, label:staff[k].label||"" })));
+}
 
 /* いま表示している期間の日付を並べて返す（週は月曜はじまり） */
 function periodDates(){
@@ -1693,6 +1727,7 @@ function renderCalendar(){
     });
     const g=document.getElementById("ogrid");
     g.className="mlist";
+    g.style.minWidth="";
     g.innerHTML=html;
     bindGrid(g);
     const w=jumpTarget||tStr;
@@ -1708,9 +1743,10 @@ function renderCalendar(){
     return;
   }
 
+  const COLS=ownerCols();
   html=`<div class="orow head">`
     + `<div class="ocell odate">日付</div>`
-    + OWNER_COLS.map(c=>`<div class="ocell"><span class="av av-sm ${c.cls}">${c.init}</span>${c.label}</div>`).join("")
+    + COLS.map(c=>`<div class="ocell">${avSpan(c.key,true)}${esc(c.label)}</div>`).join("")
     + `</div>`;
 
   dates.forEach(cur=>{
@@ -1726,9 +1762,9 @@ function renderCalendar(){
       + `</div>`;
     if(hol){
       /* 祝日はタスクを並べず「祝日」とだけ出す（タスク自体は日付をクリックすれば見られる） */
-      html+=`<div class="ocell ohol" data-date="${ds}" title="クリックでこの日の詳細">祝日</div>`;
+      html+=`<div class="ocell ohol" data-date="${ds}" style="grid-column:span ${COLS.length}" title="クリックでこの日の詳細">祝日</div>`;
     } else {
-      OWNER_COLS.forEach(c=>{
+      COLS.forEach(c=>{
         const items=list.filter(t=>ownerOf(t)===c.key);
         html+=`<div class="ocell ocol" data-date="${ds}" data-own="${c.key}" title="クリックでここにタスクを追加">`
           + (items.length ? items.map(t=>pillHtml(t,ds)).join("") : `<span class="empty-hint">＋</span>`)
@@ -1740,6 +1776,9 @@ function renderCalendar(){
 
   const grid=document.getElementById("ogrid");
   grid.className="ogrid";
+  /* 担当者の人数に合わせて列の数を変える */
+  grid.style.setProperty("--cols",`84px repeat(${COLS.length}, minmax(148px,1fr))`);
+  grid.style.minWidth=(84+148*COLS.length)+"px";
   grid.innerHTML=html;
   bindGrid(grid);
   /* 指定した日があればそこへ、なければ今日の行へスクロールする（週でも月でも同じ） */
@@ -2160,14 +2199,26 @@ setInterval(()=>{
    タスクと同じ保存場所（tasks）に特別な1件 __attendance_F を置き、そこに出勤日をまとめる。
    tasks は3人とも書き込めるので、データベースの権限設定を変えずに済む。
    読み込み時にこの1件はよけるので、カレンダーやタスク一覧には出ない。 */
-let attend={};      // 出勤日
+let attWho="F";     // 出勤カレンダーで見ている人
 let holiday={};     // 祝日（数字を赤くする）
 let attMode="work"; // タップしたときに付けるもの： work=出勤日 / holiday=祝日
 let attMonth=new Date();
 function splitRemote(v){
   const raw=v[ATT_ID];
-  attend=(raw&&raw.days&&typeof raw.days==="object")?Object.assign({},raw.days):{};
   holiday=(raw&&raw.holidays&&typeof raw.holidays==="object")?Object.assign({},raw.holidays):{};
+  /* 担当者ごとの出勤日（__attendance_F・__attendance_T …） */
+  attendAll={};
+  Object.keys(v).forEach(id=>{
+    if(id.indexOf(ATT_PREFIX)!==0) return;
+    const d=v[id]&&v[id].days;
+    attendAll[id.slice(ATT_PREFIX.length)]=(d&&typeof d==="object")?Object.assign({},d):{};
+  });
+  /* 担当者の一覧（まだ保存されていなければ T・S・F） */
+  const sf=v[STAFF_ID];
+  staff=(sf&&sf.items&&typeof sf.items==="object"&&Object.keys(sf.items).length)
+    ? JSON.parse(JSON.stringify(sf.items))
+    : JSON.parse(JSON.stringify(DEFAULT_STAFF));
+  if(document.getElementById("staffOverlay").classList.contains("open")) drawStaff();
   const mb=v[MEM_ID];
   extraMembers=(mb&&mb.items&&typeof mb.items==="object")?Object.assign({},mb.items):{};
   if(document.getElementById("memOverlay").classList.contains("open")) drawMembers();
@@ -2180,7 +2231,7 @@ function splitRemote(v){
   purgeTrash();
   if(document.getElementById("attOverlay").classList.contains("open")) drawAttend();
   if(document.getElementById("trashOverlay").classList.contains("open")) drawTrash();
-  return Object.keys(v).filter(id=>id!==ATT_ID && id!==TRASH_ID && id!==MEM_ID && id!==BK_ID)
+  return Object.keys(v).filter(id=>id.indexOf(ATT_PREFIX)!==0 && id!==STAFF_ID && id!==TRASH_ID && id!==MEM_ID && id!==BK_ID)
     .map(id=>normalizeTask(Object.assign({}, v[id], { id:id })));
 }
 /* ===== ゴミ箱（2026-10-09 追加） =====
@@ -2267,7 +2318,7 @@ function showUndo(msg,onUndo){
    置き場は tasks の中なので、データベースの権限設定を変えなくてよい。 */
 function emailKey(mail){ return String(mail||"").trim().toLowerCase().replace(/\./g,","); }
 function keyEmail(key){ return String(key||"").replace(/,/g,"."); }
-function openMembers(){ memAddName="F"; drawMembers(); document.getElementById("memOverlay").classList.add("open"); }
+function openMembers(){ memAddName=staffKeys()[0]||""; drawMembers(); document.getElementById("memOverlay").classList.add("open"); }
 function closeMembers(){ document.getElementById("memOverlay").classList.remove("open"); }
 let memAddName="F";
 function drawMembers(){
@@ -2290,7 +2341,7 @@ function drawMembers(){
       <input type="email" id="memMail" placeholder="example@gmail.com" autocomplete="off">
       <div class="askrow" style="margin-top:8px">
         <span class="unit">表示名</span>
-        ${["F","S","T"].map(n=>`<button class="att-mb${memAddName===n?" on":""}" data-memname="${n}">${n}</button>`).join("")}
+        ${staffKeys().map(n=>`<button class="att-mb${memAddName===n?" on":""}" data-memname="${esc(n)}">${esc(n)}</button>`).join("")||`<span class="unit">（先に「🧑 担当者」で担当者を追加してください）</span>`}
       </div>
       <button class="popact go" data-memadd="1" style="margin-top:10px">追加する</button>
     </div>
@@ -2319,6 +2370,7 @@ document.getElementById("memOverlay").addEventListener("click",e=>{
     const f=document.getElementById("memMail");
     const mail=(f.value||"").trim();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ f.focus(); f.style.borderColor="var(--overdue)"; return; }
+    if(!isStaff(memAddName)){ alert("表示名を選んでください。"); return; }
     const k=emailKey(mail);
     extraMembers[k]=memAddName; memWrite(k,memAddName);
     f.value=""; drawMembers();
@@ -2326,6 +2378,143 @@ document.getElementById("memOverlay").addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&document.getElementById("memOverlay").classList.contains("open")) closeMembers();
+});
+
+/* ===== 担当者の追加・削除（2026-11-30 追加） =====
+   ・追加：イニシャル（1〜2文字）・名前（任意）・色・出勤カレンダーを使うか
+   ・削除：その人のタスクは消さず「共通」の列に移して見せる。同じイニシャルで作り直せば元に戻る
+   ・出勤カレンダーは人ごとに つける／外す ができる。外すと、その人の出勤日の記録も消える */
+let stAddColor="", stAddAtt=true;
+function openStaff(){
+  const used=Object.keys(staff).map(k=>staff[k].color);
+  stAddColor=STAFF_COLORS.find(c=>used.indexOf(c)<0)||STAFF_COLORS[0];
+  stAddAtt=true;
+  drawStaff();
+  document.getElementById("staffOverlay").classList.add("open");
+}
+function closeStaff(){ document.getElementById("staffOverlay").classList.remove("open"); }
+function drawStaff(){
+  const ks=staffKeys();
+  const keepMail=(document.getElementById("stInit")||{}).value||"";
+  const keepLabel=(document.getElementById("stLabel")||{}).value||"";
+  const rows=ks.length ? ks.map((k,i)=>{
+    const n=tasks.filter(t=>t.owner===k).length;
+    const days=Object.keys(attendAll[k]||{}).length;
+    const att=!!staff[k].att;
+    return `<div class="st-row">
+        <span class="ord-ar" style="flex-direction:column;gap:2px;display:flex">
+          <button class="ordbtn" data-stup="${esc(k)}" title="1つ左の列へ"${i===0?" disabled":""}>▲</button>
+          <button class="ordbtn" data-stdown="${esc(k)}" title="1つ右の列へ"${i===ks.length-1?" disabled":""}>▼</button>
+        </span>
+        ${avSpan(k)}
+        <div class="st-main">
+          <div class="st-n">${esc(k)}${staff[k].label?"　"+esc(staff[k].label):""}</div>
+          <div class="st-m">タスク ${n}件${att?`　／　出勤日 ${days}日`:""}</div>
+        </div>
+        <button class="st-att${att?" on":""}" data-statt="${esc(k)}" title="${att?"押すと出勤カレンダーを外します":"押すと出勤カレンダーを作ります"}">🗓 ${att?"出勤カレンダーあり":"出勤カレンダーなし"}</button>
+        <button class="mem-del" data-stdel="${esc(k)}">削除</button>
+      </div>`;
+  }).join("") : `<div class="tr-empty">担当者がいません。下から追加してください。</div>`;
+  document.getElementById("staffBox").innerHTML=
+   `<div class="pophead"><h4>🧑 担当者</h4><button class="m-close" data-stx="1">✕</button></div>
+    <div class="tr-hint">カレンダーの列と、タスクの担当者ボタンに出る人です。▲▼で列の並び（左→右）を変えられます。<br>
+      ログインできるアカウントは「👥 メンバー」で別に設定します。</div>
+    ${rows}
+    <div class="mem-add">
+      <div class="askq">担当者を追加</div>
+      <div class="askrow">
+        <input type="text" id="stInit" maxlength="2" placeholder="イニシャル（例：K）" autocomplete="off" style="flex:1;min-width:0" value="${esc(keepMail)}">
+        <input type="text" id="stLabel" maxlength="10" placeholder="名前（任意）" autocomplete="off" style="flex:1;min-width:0" value="${esc(keepLabel)}">
+      </div>
+      <div class="st-sw">${STAFF_COLORS.map(c=>`<div class="color-swatch${c===stAddColor?" active":""}" data-stcolor="${c}" style="background:${c}"></div>`).join("")}</div>
+      <label class="st-chk"><input type="checkbox" id="stAtt"${stAddAtt?" checked":""}> 出勤カレンダーも作る</label>
+      <button class="popact go" data-stadd="1" style="margin-top:10px">追加する</button>
+    </div>
+    <button class="popact" data-stx="1">閉じる</button>`;
+}
+/* 担当者の一覧は丸ごと保存する（一部だけ送ると、まだ保存していない T・S・F が消えるため） */
+function staffWrite(msg){
+  if(!tasksRef){ alert("ログインしてから実行してください。"); return Promise.resolve(); }
+  return tasksRef.child(STAFF_ID).set({ name:STAFF_NAME, kind:"staff", items:staff })
+    .then(()=>{ if(msg) showToast(msg); })
+    .catch(e=>{ console.error(e); alert("担当者を保存できませんでした。通信状態とデータベースの権限を確認してください。"); });
+}
+/* その人の出勤日の記録を消す（Fさんの所には祝日もあるので、出勤日だけ消す） */
+function attendClear(k){
+  delete attendAll[k];
+  if(!tasksRef) return;
+  const ref = k==="F" ? tasksRef.child(ATT_PREFIX+"F/days") : tasksRef.child(ATT_PREFIX+k);
+  ref.remove().catch(e=>{ console.error(e); alert("出勤日の記録を消せませんでした。通信状態を確認してください。"); });
+}
+function staffAfter(){ renderAll(); drawStaff(); if(document.getElementById("attOverlay").classList.contains("open")) drawAttend(); }
+document.getElementById("staffBtn").addEventListener("click",openStaff);
+document.getElementById("staffOverlay").addEventListener("click",e=>{
+  if(e.target===e.currentTarget||e.target.closest("[data-stx]")){ closeStaff(); return; }
+  const sc=e.target.closest("[data-stcolor]");
+  if(sc){ stAddColor=sc.dataset.stcolor; stAddAtt=document.getElementById("stAtt").checked; drawStaff(); return; }
+  const up=e.target.closest("[data-stup]"), dn=e.target.closest("[data-stdown]");
+  if(up||dn){
+    const ks=staffKeys(), k=(up||dn).dataset[up?"stup":"stdown"], i=ks.indexOf(k), j=i+(up?-1:1);
+    if(i<0||j<0||j>=ks.length) return;
+    ks.splice(i,1); ks.splice(j,0,k);
+    ks.forEach((x,n)=>{ staff[x].order=n+1; });
+    staffWrite(); staffAfter(); return;
+  }
+  const at=e.target.closest("[data-statt]");
+  if(at){
+    const k=at.dataset.statt; if(!isStaff(k)) return;
+    if(staff[k].att){
+      const days=Object.keys(attendAll[k]||{}).length;
+      if(!confirm(`${k} さんの出勤カレンダーを外します。`
+        + (days?`\n\n⚠ つけてある出勤日（${days}日）の記録も消えます。元に戻せません。`:"")
+        + `\n\nよろしいですか？`)) return;
+      staff[k].att=false; attendClear(k);
+      staffWrite(`${k} さんの出勤カレンダーを外しました`);
+    } else {
+      staff[k].att=true;
+      staffWrite(`${k} さんの出勤カレンダーを作りました`);
+    }
+    staffAfter(); return;
+  }
+  const del=e.target.closest("[data-stdel]");
+  if(del){
+    const k=del.dataset.stdel; if(!isStaff(k)) return;
+    const n=tasks.filter(t=>t.owner===k).length;
+    const days=Object.keys(attendAll[k]||{}).length;
+    const mails=Object.keys(extraMembers).filter(m=>extraMembers[m]===k).map(keyEmail);
+    let msg=`担当者「${k}」を削除します。\n\n`;
+    if(n) msg+=`・${k} さんのタスク ${n}件 は消えずに「共通」の列に移ります。\n　（同じイニシャルで追加し直すと、元の列に戻ります）\n`;
+    if(staff[k].att&&days) msg+=`・⚠ 出勤カレンダーの出勤日（${days}日）は消えます。元に戻せません。\n`;
+    if(mails.length) msg+=`・ログインの設定（${mails.join("、")}）は残ります。不要なら「👥 メンバー」で削除してください。\n`;
+    msg+=`\nよろしいですか？`;
+    if(!confirm(msg)) return;
+    if(staff[k].att) attendClear(k);
+    delete staff[k];
+    staffWrite(`担当者「${k}」を削除しました`);
+    staffAfter(); return;
+  }
+  if(e.target.closest("[data-stadd]")){
+    const fi=document.getElementById("stInit");
+    const k=(fi.value||"").trim();
+    const label=(document.getElementById("stLabel").value||"").trim();
+    const att=document.getElementById("stAtt").checked;
+    const bad = !k || k==="共" || k==="—" || /[.#$\[\]\/\s,]/.test(k) || k.length>2;
+    if(bad){ fi.focus(); fi.style.borderColor="var(--overdue)"; alert("イニシャルを1〜2文字で入力してください。\n（空白や . # $ [ ] / , と「共」は使えません）"); return; }
+    if(isStaff(k)){ fi.focus(); fi.style.borderColor="var(--overdue)"; alert(`「${k}」はもういます。別のイニシャルにしてください。`); return; }
+    const ord=Object.keys(staff).reduce((m,x)=>Math.max(m,staff[x].order||0),0)+1;
+    staff[k]={ color:stAddColor||STAFF_COLORS[0], label:label, order:ord, att:att };
+    fi.value=""; document.getElementById("stLabel").value="";
+    const used=Object.keys(staff).map(x=>staff[x].color);
+    stAddColor=STAFF_COLORS.find(c=>used.indexOf(c)<0)||STAFF_COLORS[0];
+    staffWrite(`担当者「${k}」を追加しました`);
+    staffAfter();
+  }
+});
+document.getElementById("staffOverlay").addEventListener("input",e=>{
+  if(e.target.id==="stInit") e.target.style.borderColor="";
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&document.getElementById("staffOverlay").classList.contains("open")) closeStaff();
 });
 
 function openTrash(){ drawTrash(); document.getElementById("trashOverlay").classList.add("open"); }
@@ -2375,6 +2564,22 @@ document.getElementById("trashOverlay").addEventListener("click",e=>{
   const b=e.target.closest("[data-bkrestore]");
   if(b) restoreBackup(b.dataset.bkrestore);
 });
+/* tasks を丸ごと書き換えるとき（控えから戻す・置き換えインポート）に、
+   タスク以外の特別なデータが消えないよう入れ直す */
+function keepSpecial(map){
+  const ks=Object.keys(attendAll);
+  if(ks.indexOf("F")<0) ks.push("F");                  // 祝日は __attendance_F に置いている
+  ks.forEach(k=>{
+    const days=attendAll[k]||{};
+    const node={ name:(k==="F"?ATT_NAME:attNodeName(k)), kind:"attendance", days:days };
+    if(k==="F") node.holidays=holiday;
+    if(Object.keys(days).length || (k==="F"&&Object.keys(holiday).length)) map[ATT_PREFIX+k]=node;
+  });
+  map[STAFF_ID]={ name:STAFF_NAME, kind:"staff", items:staff };
+  if(Object.keys(trashItems).length)   map[TRASH_ID]={ name:TRASH_NAME, kind:"trash", items:trashItems };
+  if(Object.keys(extraMembers).length) map[MEM_ID]={ name:MEM_NAME, kind:"members", items:extraMembers };
+  if(Object.keys(backups).length)      map[BK_ID]={ name:BK_NAME, kind:"backup", items:backups };
+}
 /* 控えの時点に丸ごと戻す。戻す前に、いまの状態も控えに取っておく */
 function restoreBackup(id){
   const b=backups[id]; if(!b||!tasksRef) return;
@@ -2387,12 +2592,7 @@ function restoreBackup(id){
   snapshotBeforeImport("戻す前");
   const map={};
   arr.forEach(t=>{ const x=normalizeTask(Object.assign({},t)); if(!x.id) x.id=uid(); map[x.id]=x; });
-  if(Object.keys(attend).length || Object.keys(holiday).length){
-    map[ATT_ID]={ name:ATT_NAME, kind:"attendance", days:attend, holidays:holiday };
-  }
-  if(Object.keys(trashItems).length)  map[TRASH_ID]={ name:TRASH_NAME, kind:"trash", items:trashItems };
-  if(Object.keys(extraMembers).length) map[MEM_ID]={ name:MEM_NAME, kind:"members", items:extraMembers };
-  if(Object.keys(backups).length)      map[BK_ID]={ name:BK_NAME, kind:"backup", items:backups };
+  keepSpecial(map);
   tasksRef.set(map)
     .then(()=>{ closeTrash(); showToast(`${arr.length}件に戻しました`); })
     .catch(err=>{ console.error(err); alert("戻せませんでした。通信状態を確認してください。"); });
@@ -2401,13 +2601,29 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&document.getElementById("trashOverlay").classList.contains("open")) closeTrash();
 });
 
-function openAttend(){ attMonth=new Date(); drawAttend(); document.getElementById("attOverlay").classList.add("open"); }
+function openAttend(){
+  attMonth=new Date();
+  const l=attList();
+  if(l.indexOf(attWho)<0) attWho=l[0]||"";
+  drawAttend(); document.getElementById("attOverlay").classList.add("open");
+}
 function closeAttend(){ document.getElementById("attOverlay").classList.remove("open"); }
 function drawAttend(){
   const y=attMonth.getFullYear(), m=attMonth.getMonth();
   const first=new Date(y,m,1);
   const start=new Date(y,m,1-first.getDay());            // 日曜はじまり
   const tStr=todayStr();
+  const list=attList();
+  if(list.indexOf(attWho)<0) attWho=list[0]||"";
+  if(!attWho){
+    document.getElementById("attBox").innerHTML=
+     `<div class="pophead"><h4>🗓 出勤カレンダー</h4><button class="m-close" data-attx="1">✕</button></div>
+      <div class="tr-empty" style="line-height:1.8">出勤カレンダーを使う人がいません。<br>「🧑 担当者」から出勤カレンダーを追加してください。</div>
+      <button class="popact go" data-attstaff="1">🧑 担当者を開く</button>
+      <button class="popact" data-attx="1">閉じる</button>`;
+    return;
+  }
+  const attend=attendAll[attWho]||{};
   let rows="";
   for(let w=0; w<6; w++){
     let cells="", anyIn=false;
@@ -2428,7 +2644,8 @@ function drawAttend(){
       <button class="att-nav" data-attnav="1" title="次の月">▶</button>
       <button class="m-close" data-attx="1">✕</button>
     </div>
-    <div class="att-sub"><span class="av av-sm av-F">F</span>F出勤カレンダー</div>
+    ${list.length>1?`<div class="att-tabs">${list.map(k=>`<button class="att-mb${k===attWho?" on":""}" data-attwho="${esc(k)}" style="display:inline-flex;align-items:center;gap:5px">${avSpan(k,true)}${esc(staff[k].label||k)}</button>`).join("")}</div>`:""}
+    <div class="att-sub">${avSpan(attWho,true)}${esc(attWho)}${staff[attWho]&&staff[attWho].label?"（"+esc(staff[attWho].label)+"）":""}の出勤カレンダー　<b>${Object.keys(attend).filter(d=>d.slice(0,7)===ymd(first).slice(0,7)).length}</b>日</div>
     <div class="att-mode">
       <span class="att-mode-l">タップでつけるもの</span>
       <button class="att-mb${attMode==="work"?" on":""}" data-attmode="work">出勤日</button>
@@ -2443,14 +2660,18 @@ function drawAttend(){
 }
 function toggleAttend(ds){
   const isHol=attMode==="holiday";
-  const box=isHol?holiday:attend;
+  if(!isHol&&!attWho) return;
+  if(!isHol&&!attendAll[attWho]) attendAll[attWho]={};
+  const box=isHol?holiday:attendAll[attWho];
   const on=!box[ds];
   if(on) box[ds]=true; else delete box[ds];
   drawAttend();
   if(tasksRef){
-    const up={ name:ATT_NAME, kind:"attendance" };
+    /* 祝日はみんな共通なので、これまでどおり __attendance_F に置く */
+    const who=isHol?"F":attWho;
+    const up={ name:(who==="F"?ATT_NAME:attNodeName(who)), kind:"attendance" };
     up[(isHol?"holidays/":"days/")+ds]=on?true:null;   // null で送るとその日だけ消える
-    tasksRef.child(ATT_ID).update(up).catch(e=>{
+    tasksRef.child(ATT_PREFIX+who).update(up).catch(e=>{
       console.error(e);
       alert((isHol?"祝日":"出勤日")+"を保存できませんでした。通信状態を確認してください。");
     });
@@ -2461,6 +2682,9 @@ document.getElementById("attOverlay").addEventListener("click",e=>{
   if(e.target===e.currentTarget||e.target.closest("[data-attx]")){ closeAttend(); return; }
   const md=e.target.closest("[data-attmode]");
   if(md){ attMode=md.dataset.attmode; drawAttend(); return; }
+  const aw=e.target.closest("[data-attwho]");
+  if(aw){ attWho=aw.dataset.attwho; drawAttend(); return; }
+  if(e.target.closest("[data-attstaff]")){ closeAttend(); openStaff(); return; }
   const nv=e.target.closest("[data-attnav]");
   if(nv){ attMonth=new Date(attMonth.getFullYear(),attMonth.getMonth()+Number(nv.dataset.attnav),1); drawAttend(); return; }
   const d=e.target.closest("[data-att]");
@@ -2615,11 +2839,12 @@ function renderModalOwner(){
 document.getElementById("fOwnerRow").addEventListener("click",e=>{
   const b=e.target.closest(".own-btn"); if(!b) return;
   modalOwner=b.dataset.own||"";
+  modalOwnerTouched=true;
   renderModalOwner();
 });
 function openAddModal(dates, owner){
   editingId=null; modalDates=[...new Set(dates)].sort(); modalDows=[];
-  modalOwner=(owner==="F"||owner==="S"||owner==="T")?owner:"";
+  modalOwner=isStaff(owner)?owner:"";
   /* 共通タスクは白で作る（作業が始まれば状態の色に変わる） */
   modalColor=modalOwner?"":"#ffffff";
   document.getElementById("modalTitle").textContent="タスクを追加";
@@ -2629,7 +2854,8 @@ function openAddModal(dates, owner){
   document.getElementById("fDateInput").value="";
   document.getElementById("saveBtn").textContent="追加する";
   document.getElementById("deleteBtn").style.display="none";
-  renderDateChips(); renderModalDows(); renderModalColor(); renderModalOwner();
+  modalOwnerTouched=false;
+  renderDateChips(); renderModalDows(); renderModalColor(); renderOwnerUI();
   document.getElementById("taskOverlay").classList.add("open");
   setTimeout(()=>document.getElementById("fName").focus(),60);
 }
@@ -2644,7 +2870,8 @@ function openEditModal(id){
   document.getElementById("fDateInput").value="";
   document.getElementById("saveBtn").textContent="更新する";
   document.getElementById("deleteBtn").style.display="";
-  renderDateChips(); renderModalDows(); renderModalColor(); renderModalOwner();
+  modalOwnerTouched=false;
+  renderDateChips(); renderModalDows(); renderModalColor(); renderOwnerUI();
   document.getElementById("taskOverlay").classList.add("open");
   setTimeout(()=>document.getElementById("fName").focus(),60);
 }
@@ -2661,6 +2888,8 @@ document.getElementById("saveBtn").addEventListener("click",()=>{
   if(editingId){
     const idx=tasks.findIndex(x=>x.id===editingId);
     if(idx!==-1){
+      /* 削除した担当者のタスクは、担当者ボタンを押さない限り元の担当のまま残す */
+      if(!modalOwnerTouched && !isStaff(tasks[idx].owner)) payload.owner=tasks[idx].owner||"";
       const prev=tasks[idx].status;
       tasks[idx]={ ...tasks[idx], ...payload }; // completedDates / dayLog を保持
       syncStatusToday(tasks[idx], prev);        // 進行中にしたら今日の時計も動かす
@@ -2972,7 +3201,9 @@ function applySide(){
   const qa=document.getElementById("quickAddBtn");
   if(qa) qa.textContent = narrow ? "＋ 追加" : "＋ タスクを追加";
   const ab=document.getElementById("attendBtn");
-  if(ab) ab.textContent = narrow ? "🗓F" : "🗓 F出勤カレンダー";
+  if(ab) ab.textContent = narrow ? "🗓" : "🗓 出勤カレンダー";
+  const sb=document.getElementById("staffBtn");
+  if(sb) sb.textContent = narrow ? "🧑" : "🧑 担当者";
   const tb=document.getElementById("trashBtn");
   if(tb) tb.textContent = narrow ? "🗑" : "🗑 ゴミ箱";
   const mbn=document.getElementById("memBtn");
@@ -2992,12 +3223,24 @@ document.getElementById("sideToggle").addEventListener("click",()=>{
 document.getElementById("quickAddBtn").addEventListener("click",()=>openAddModal(selected.size?[...selected].sort():[todayStr()]));
 
 /* ===== FILTERS / SORT ===== */
-document.getElementById("ownerFilters").querySelectorAll(".chip").forEach(chip=>{
-  chip.addEventListener("click",()=>{
-    sideOwner=chip.dataset.o;
-    document.querySelectorAll("#ownerFilters .chip").forEach(c=>c.classList.remove("active"));
-    chip.classList.add("active"); renderSide();
-  });
+/* 担当者のしぼり込み・タスク画面の担当者ボタンを、担当者の一覧から作る */
+function renderOwnerUI(){
+  if(sideOwner!=="any" && sideOwner!=="" && !isStaff(sideOwner)) sideOwner="any";
+  if(modalOwner && !isStaff(modalOwner)) modalOwner="";
+  const ks=staffKeys();
+  document.getElementById("ownerFilters").innerHTML=
+      `<span class="chip${sideOwner==="any"?" active":""}" data-o="any">全員</span>`
+    + `<span class="chip${sideOwner===""?" active":""}" data-o="">${avSpan("",true)}共通</span>`
+    + ks.map(k=>`<span class="chip${sideOwner===k?" active":""}" data-o="${esc(k)}">${avSpan(k,true)}${esc(staff[k].label||"")}</span>`).join("");
+  document.getElementById("fOwnerRow").innerHTML=
+      `<button class="own-btn${modalOwner===""?" active":""}" data-own="">${avSpan("",true)}共通</button>`
+    + ks.map(k=>`<button class="own-btn${modalOwner===k?" active":""}" data-own="${esc(k)}">${avSpan(k,true)}${esc(staff[k].label||k)}</button>`).join("");
+}
+document.getElementById("ownerFilters").addEventListener("click",e=>{
+  const chip=e.target.closest(".chip"); if(!chip) return;
+  sideOwner=chip.dataset.o;
+  document.querySelectorAll("#ownerFilters .chip").forEach(c=>c.classList.remove("active"));
+  chip.classList.add("active"); renderSide();
 });
 document.getElementById("filters").querySelectorAll(".chip").forEach(chip=>{
   chip.addEventListener("click",()=>{
@@ -3010,7 +3253,7 @@ document.getElementById("sideSort").addEventListener("change",e=>{
   sideSort=e.target.value; renderSide();
 });
 
-function renderAll(){ applySide(); updateSelHint(); renderSummary(); renderCalendar(); renderSide(); }
+function renderAll(){ renderOwnerUI(); applySide(); updateSelHint(); renderSummary(); renderCalendar(); renderSide(); }
 
 /* ===== エクスポート / インポート ===== */
 document.getElementById("exportBtn").addEventListener("click",()=>{
@@ -3104,12 +3347,7 @@ function importReplace(data){
   const map={};
   data.forEach(t=>{ const x=normalizeTask(Object.assign({},t)); if(!x.id) x.id=uid(); map[x.id]=x; });
   /* F出勤カレンダー・ゴミ箱・メンバーは tasks の中にあるので、消えないよう入れ直す */
-  if(Object.keys(attend).length || Object.keys(holiday).length){
-    map[ATT_ID]={ name:ATT_NAME, kind:"attendance", days:attend, holidays:holiday };
-  }
-  if(Object.keys(trashItems).length) map[TRASH_ID]={ name:TRASH_NAME, kind:"trash", items:trashItems };
-  if(Object.keys(extraMembers).length) map[MEM_ID]={ name:MEM_NAME, kind:"members", items:extraMembers };
-  if(Object.keys(backups).length) map[BK_ID]={ name:BK_NAME, kind:"backup", items:backups };  // 控えも守る
+  keepSpecial(map);   // 出勤カレンダー・担当者・ゴミ箱・メンバー・控えを守る
   tasksRef.set(map)
     .then(()=>alert(`インポートが完了しました（${data.length}件）。\n間違えたときは「🗑 ゴミ箱」の下にある控えから戻せます。`))
     .catch(err=>{ console.error(err); alert("インポートに失敗しました。権限と通信状態を確認してください。"); });
